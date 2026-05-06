@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿嬤的廚房智慧 — 食安小偵探</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+    * {
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+    }
+
+    .food-card {
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .food-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 40px rgba(250, 204, 21, .45);
+    }
+
+    .btn-big {
+      transition: transform .15s, filter .15s;
+    }
+
+    .btn-big:hover {
+      transform: scale(1.06);
+      filter: brightness(1.12);
+    }
+
+    .btn-big:active {
+      transform: scale(.97);
+    }
+
+    @keyframes bounce-in {
+      0% {
+        transform: scale(.3);
+        opacity: 0
+      }
+
+      60% {
+        transform: scale(1.1)
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      20%,
+      60% {
+        transform: translateX(-10px)
+      }
+
+      40%,
+      80% {
+        transform: translateX(10px)
+      }
+    }
+
+    @keyframes star-pop {
+      0% {
+        transform: scale(0) rotate(-20deg);
+        opacity: 0
+      }
+
+      70% {
+        transform: scale(1.2) rotate(5deg);
+        opacity: 1
+      }
+
+      100% {
+        transform: scale(1) rotate(0);
+        opacity: 1
+      }
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-10px)
+      }
+    }
+
+    .bounce-in {
+      animation: bounce-in .5s ease both;
+    }
+
+    .shake {
+      animation: shake .5s ease both;
+    }
+
+    .star-pop {
+      animation: star-pop .6s ease both;
+    }
+
+    .float {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .clue-tag {
+      animation: bounce-in .4s ease both;
+    }
+
+    .overlay {
+      background: rgba(0, 0, 0, .75);
+      backdrop-filter: blur(4px);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #facc15;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-white">
+
+  <!-- ===== TITLE SCREEN ===== -->
+  <div id="screen-title" class="min-h-screen flex flex-col items-center justify-center p-6 text-center"
+    style="background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f172a 100%)">
+    <div class="float text-8xl mb-4">👵🍳</div>
+    <h1 class="text-5xl md:text-6xl font-black text-yellow-400 mb-3 leading-tight">阿嬤的廚房智慧</h1>
+    <p class="text-2xl text-cyan-300 font-bold mb-2">食安小偵探</p>
+    <p class="text-xl text-slate-300 mb-8 max-w-lg">幫助孫女分辨哪些食物安全、哪些該丟掉，保護家人的健康！</p>
+    <div class="bg-slate-800 border-2 border-yellow-400 rounded-2xl p-5 mb-8 max-w-md text-left">
+      <p class="text-yellow-300 font-bold text-xl mb-2">🎮 遊戲說明</p>
+      <p class="text-slate-200 text-lg leading-relaxed">① 點擊食物 → 用放大鏡找線索<br />② 聽阿嬤說話，也聽孫女的提示<br />③ 做出正確決定，保護家人！</p>
+    </div>
+    <button onclick="startGame()"
+      class="btn-big bg-yellow-400 text-slate-900 font-black text-3xl px-14 py-6 rounded-2xl shadow-xl">
+      🚀 開始遊戲
+    </button>
+    <p class="text-slate-500 mt-6 text-lg">共 5 關 · 適合全家一起玩</p>
+  </div>
+
+  <!-- ===== KITCHEN SCREEN ===== -->
+  <div id="screen-kitchen" class="hidden min-h-screen flex flex-col"
+    style="background:linear-gradient(180deg,#1e3a5f 0%,#0f2744 100%)">
+    <!-- Header -->
+    <div class="bg-slate-900 border-b-2 border-yellow-400 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🔍</span>
+        <div>
+          <p class="text-yellow-400 font-black text-xl leading-tight">食安小偵探</p>
+          <p class="text-slate-300 text-base" id="level-label">第 1 關 / 共 5 關</p>
+        </div>
+      </div>
+      <div class="flex gap-1" id="star-display"></div>
+    </div>
+
+    <!-- Scene -->
+    <div class="flex-1 flex flex-col items-center justify-start p-4 pt-6">
+      <!-- Characters -->
+      <div class="flex items-end justify-center gap-8 mb-6">
+        <div class="flex flex-col items-center">
+          <div class="text-7xl float" id="grandma-emoji">👵</div>
+          <div class="bg-slate-800 border-2 border-yellow-400 rounded-2xl px-4 py-2 mt-2 max-w-xs hidden"
+            id="grandma-bubble">
+            <p class="text-yellow-300 font-bold text-sm">阿嬤說：</p>
+            <p class="text-white font-bold text-lg" id="grandma-text"></p>
+          </div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="text-7xl float" id="granddaughter-emoji">👧</div>
+          <div class="bg-cyan-900 border-2 border-cyan-400 rounded-2xl px-4 py-2 mt-2 max-w-xs hidden" id="girl-bubble">
+            <p class="text-cyan-300 font-bold text-sm">孫女說：</p>
+            <p class="text-white font-bold text-lg" id="girl-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Food item -->
+      <div class="flex flex-col items-center">
+        <p class="text-slate-300 text-xl font-bold mb-3" id="food-instruction">👆 點擊食物開始檢查</p>
+        <button id="food-btn" onclick="inspectFood()"
+          class="food-card bg-slate-800 border-4 border-yellow-400 rounded-3xl p-6 flex flex-col items-center gap-3 shadow-2xl">
+          <div class="text-8xl" id="food-emoji"></div>
+          <p class="text-yellow-400 font-black text-2xl" id="food-name"></p>
+          <div class="flex items-center gap-2 text-slate-300 text-lg">
+            <span>🔍</span><span>點我檢查</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== INSPECT MODAL ===== -->
+  <div id="modal-inspect" class="hidden fixed inset-0 overlay z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-800 border-4 border-yellow-400 rounded-3xl w-full max-w-lg bounce-in" id="modal-box">
+      <div class="bg-yellow-400 rounded-t-2xl px-6 py-4">
+        <h2 class="text-slate-900 font-black text-2xl" id="modal-title">🔍 檢查結果</h2>
+      </div>
+      <div class="p-6">
+        <!-- Clue badges -->
+        <div class="flex flex-wrap gap-3 mb-6" id="clue-container"></div>
+
+        <!-- Dialogue -->
+        <div class="bg-slate-900 rounded-2xl p-4 mb-6">
+          <div class="flex gap-3 mb-3">
+            <span class="text-3xl">👵</span>
+            <div class="bg-yellow-900 border border-yellow-400 rounded-xl px-4 py-2 flex-1">
+              <p class="text-yellow-300 font-bold text-sm">阿嬤說：</p>
+              <p class="text-white font-bold text-lg" id="modal-grandma"></p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span class="text-3xl">👧</span>
+            <div class="bg-cyan-900 border border-cyan-400 rounded-xl px-4 py-2 flex-1">
+              <p class="text-cyan-300 font-bold text-sm">孫女提示：</p>
+              <p class="text-white font-bold text-lg" id="modal-girl"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Decision -->
+        <p class="text-yellow-400 font-black text-xl text-center mb-4">你的決定是？</p>
+        <div class="flex gap-4">
+          <button onclick="decide('keep')"
+            class="btn-big flex-1 bg-red-600 border-4 border-red-400 rounded-2xl py-5 text-center">
+            <div class="text-3xl mb-1">🍽️</div>
+            <p class="text-white font-black text-xl">繼續吃！<br /><span
+                class="text-red-200 text-base font-bold">（省錢）</span></p>
+          </button>
+          <button onclick="decide('toss')"
+            class="btn-big flex-1 bg-green-600 border-4 border-green-400 rounded-2xl py-5 text-center">
+            <div class="text-3xl mb-1">🗑️</div>
+            <p class="text-white font-black text-xl">丟掉！<br /><span
+                class="text-green-200 text-base font-bold">（安全）</span></p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT MODAL ===== -->
+  <div id="modal-result" class="hidden fixed inset-0 overlay z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-800 border-4 rounded-3xl w-full max-w-lg bounce-in" id="result-box">
+      <div class="p-6 text-center">
+        <div class="text-8xl mb-4" id="result-emoji"></div>
+        <h2 class="font-black text-3xl mb-3" id="result-title"></h2>
+        <p class="text-slate-200 text-xl font-bold mb-4 leading-relaxed" id="result-msg"></p>
+        <div class="bg-slate-900 rounded-2xl p-4 mb-6 text-left">
+          <p class="text-yellow-400 font-black text-lg mb-2">🧠 科學知識</p>
+          <p class="text-slate-200 text-lg font-bold leading-relaxed" id="result-science"></p>
+        </div>
+        <button onclick="nextLevel()"
+          class="btn-big bg-yellow-400 text-slate-900 font-black text-2xl px-10 py-5 rounded-2xl w-full"
+          id="next-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== END SCREEN ===== -->
+  <div id="screen-end" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center"
+    style="background:linear-gradient(135deg,#0f172a,#1e3a5f,#0f172a)">
+    <div class="text-8xl mb-4 float">🏆</div>
+    <h2 class="text-5xl font-black text-yellow-400 mb-3">恭喜完成！</h2>
+    <p class="text-2xl text-cyan-300 font-bold mb-2">你是最棒的食安小偵探！</p>
+    <div class="flex gap-2 text-4xl mb-6" id="final-stars"></div>
+    <div class="bg-slate-800 border-2 border-yellow-400 rounded-2xl p-6 max-w-lg mb-8 text-left">
+      <p class="text-yellow-400 font-black text-xl mb-3">📚 今天學到的事</p>
+      <ul class="text-slate-200 text-lg font-bold space-y-2 list-none">
+        <li>✅ 熟食超過 2 小時 → 細菌大量繁殖</li>
+        <li>✅ 外表正常不代表安全（看不見的細菌）</li>
+        <li>✅ 水果發霉/發酵 → 整顆都受污染</li>
+        <li>✅ 用鹽水洗 / 切掉壞的，都不夠安全</li>
+        <li>✅ 省錢不能省健康，孫女的肚子更重要！</li>
+      </ul>
+    </div>
+    <button onclick="resetGame()"
+      class="btn-big bg-yellow-400 text-slate-900 font-black text-2xl px-12 py-5 rounded-2xl">🔄 再玩一次</button>
+  </div>
+
+  <script>
+    const LEVELS = [
+      {
+        id: 0,
+        name: "白飯",
+        emoji: "🍚",
+        correct: "toss",
+        clues: [
+          { icon: "👁️", label: "視覺", text: "表面有黏滑拉絲" },
+          { icon: "👃", label: "嗅覺", text: "酸臭味" },
+          { icon: "⏰", label: "時間", text: "室溫放超過 3 小時" }
+        ],
+        grandmaSays: "「哎呀，加熱一下就好了，別浪費！」",
+        girlHint: "阿嬤，加熱殺不死細菌毒素，會讓人拉肚子！",
+        scienceFact: "🦠 細菌在室溫下每 20 分鐘就倍增一次！就算加熱也殺不死已經產生的毒素（如金黃色葡萄球菌毒素）。超過 2 小時的熟食，細菌數量可能已超過百萬！",
+        winMsg: "答對了！阿嬤的孫女不會肚子痛。記住：熟食放超過 2 小時，細菌已大量繁殖，加熱也無法去除毒素！",
+        loseMsg: "噢不！孫女肚子好痛！加熱無法消除細菌毒素。請記住：熟食放超過 2 小時一定要丟掉！",
+        bg: "from-amber-900 to-amber-800"
+      },
+      {
+        id: 1,
+        name: "滷肉",
+        emoji: "🥩",
+        correct: "toss",
+        clues: [
+          { icon: "👁️", label: "視覺", text: "表面有白色小泡泡" },
+          { icon: "👃", label: "嗅覺", text: "油脂有點酸味" },
+          { icon: "🖐️", label: "觸覺", text: "肉質變黏滑" }
+        ],
+        grandmaSays: "「這滷汁這麼貴，倒掉多可惜！」",
+        girlHint: "阿嬤，滷汁裡也有細菌，白色泡泡是變質的訊號！",
+        scienceFact: "🦠 白色小泡泡是蛋白質發酵和細菌代謝的產物。滷汁的糖份和蛋白質是細菌的最佳培養基。不管滷汁多貴，一旦變質就會危害健康！",
+        winMsg: "答對了！正確判斷讓全家人平安。滷汁變質的白色泡泡，代表整鍋都已受到細菌污染！",
+        loseMsg: "孫女肚子好痛！白色泡泡是警告訊號。即使貴的食材，變質後也必須丟棄！",
+        bg: "from-red-900 to-red-800"
+      },
+      {
+        id: 2,
+        name: "炒青菜",
+        emoji: "🥬",
+        correct: "toss",
+        clues: [
+          { icon: "👁️", label: "視覺", text: "葉子變黃、有水漬" },
+          { icon: "🪰", label: "環境", text: "放在菜罩下但室溫很高" },
+          { icon: "⏰", label: "時間", text: "午飯剩的，現在晚上了" }
+        ],
+        grandmaSays: "「有蓋菜罩了，沒有蒼蠅，應該沒問題吧？」",
+        girlHint: "阿嬤，菜罩防的是蒼蠅，但高溫才是讓細菌繁殖的主因！",
+        scienceFact: "🌡️ 菜罩只能防止蒼蠅接觸，但細菌已經在食物上。台灣夏天室溫常超過30°C，這正是細菌最愛的溫度！放置超過4小時的熟菜，細菌數量已極為驚人。",
+        winMsg: "答對了！菜罩不等於安全。室溫才是關鍵——超過2小時的熟菜必須丟掉！",
+        loseMsg: "孫女不舒服了！菜罩只防蒼蠅，不防細菌。高溫室內的熟食超過2小時就必須處理！",
+        bg: "from-green-900 to-green-800"
+      },
+      {
+        id: 3,
+        name: "芒果",
+        emoji: "🥭",
+        correct: "toss",
+        clues: [
+          { icon: "👁️", label: "視覺", text: "黑色斑點，皮下變軟" },
+          { icon: "👃", label: "嗅覺", text: "帶有酒精發酵氣味" },
+          { icon: "🖐️", label: "觸覺", text: "按壓有明顯凹陷" }
+        ],
+        grandmaSays: "「切掉黑的部分就好了，剩下的還是甜的！」",
+        girlHint: "阿嬤，發酵產生的毒素和黴菌已經擴散到整個果肉，看不見的地方也受污染了！",
+        scienceFact: "🍄 水果發霉時，黴菌的菌絲和毒素（如赭麴毒素）會透過果汁擴散到整顆水果。眼睛看不見的部分早已受到污染！「切掉壞的」是最危險的迷思之一。",
+        winMsg: "答對了！整顆丟掉才是正確做法。黴菌毒素看不見，但已擴散到整個果實！",
+        loseMsg: "孫女肚子好痛！切掉黑斑是危險的迷思。黴菌毒素已擴散到整顆水果，必須整顆丟棄！",
+        bg: "from-yellow-900 to-yellow-800"
+      },
+      {
+        id: 4,
+        name: "鳳梨",
+        emoji: "🍍",
+        correct: "toss",
+        clues: [
+          { icon: "👁️", label: "視覺", text: "鳳梨心變深褐色、透水" },
+          { icon: "👃", label: "嗅覺", text: "有奇怪的發酵酸味" },
+          { icon: "💧", label: "觸覺", text: "切開流出混濁汁液" }
+        ],
+        grandmaSays: "「用鹽水泡一泡就好了，這樣可以殺菌！」",
+        girlHint: "阿嬤，鹽水無法消除已經產生的細菌和發酵毒素，鳳梨心透水代表整顆都壞了！",
+        scienceFact: "🧂 鹽水泡水果只能去除部分農藥，對已生長的細菌和黴菌毒素完全無效。鳳梨心變色透水是細菌發酵的結果，整顆都已不安全，這是非常常見的食安迷思！",
+        winMsg: "🎉 全部過關！你破解了最後的迷思！鹽水無法使壞掉的水果變安全。你保護了全家的健康！",
+        loseMsg: "孫女好難受！鹽水泡不能解決腐敗問題。鳳梨心透水就代表整顆必須丟棄！",
+        bg: "from-orange-900 to-orange-800"
+      }
+    ];
+
+    let currentLevel = 0;
+    let score = 0;
+    let stars = [];
+
+    function startGame() {
+      document.getElementById('screen-title').classList.add('hidden');
+      document.getElementById('screen-kitchen').classList.remove('hidden');
+      loadLevel(0);
+    }
+
+    function loadLevel(idx) {
+      currentLevel = idx;
+      const lv = LEVELS[idx];
+      document.getElementById('level-label').textContent = `第 ${idx + 1} 關 / 共 5 關`;
+      document.getElementById('food-emoji').textContent = lv.emoji;
+      document.getElementById('food-name').textContent = lv.name;
+      document.getElementById('food-instruction').textContent = '👆 點擊食物開始檢查';
+      document.getElementById('grandma-bubble').classList.add('hidden');
+      document.getElementById('girl-bubble').classList.add('hidden');
+      document.getElementById('granddaughter-emoji').textContent = '👧';
+      document.getElementById('grandma-emoji').textContent = '👵';
+      document.getElementById('food-btn').disabled = false;
+      updateStarDisplay();
+    }
+
+    function updateStarDisplay() {
+      const el = document.getElementById('star-display');
+      el.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const s = document.createElement('span');
+        s.className = 'text-2xl';
+        s.textContent = i < score ? '⭐' : '☆';
+        el.appendChild(s);
+      }
+    }
+
+    function inspectFood() {
+      const lv = LEVELS[currentLevel];
+      document.getElementById('food-instruction').textContent = '🔍 正在檢查中…';
+      document.getElementById('grandma-text').textContent = lv.grandmaSays;
+      document.getElementById('girl-text').textContent = lv.girlHint;
+      document.getElementById('grandma-bubble').classList.remove('hidden');
+      document.getElementById('girl-bubble').classList.remove('hidden');
+
+      setTimeout(() => {
+        openInspectModal(lv);
+      }, 800);
+    }
+
+    function openInspectModal(lv) {
+      document.getElementById('modal-title').textContent = `🔍 檢查「${lv.name}」`;
+      document.getElementById('modal-grandma').textContent = lv.grandmaSays;
+      document.getElementById('modal-girl').textContent = lv.girlHint;
+
+      const cc = document.getElementById('clue-container');
+      cc.innerHTML = '';
+      lv.clues.forEach((c, i) => {
+        setTimeout(() => {
+          const tag = document.createElement('div');
+          tag.className = 'clue-tag flex items-center gap-2 bg-slate-700 border-2 border-yellow-400 rounded-xl px-4 py-3';
+          tag.innerHTML = `<span class="text-3xl">${c.icon}</span><div><p class="text-yellow-400 font-bold text-sm">${c.label}</p><p class="text-white font-bold text-lg">${c.text}</p></div>`;
+          cc.appendChild(tag);
+        }, i * 200);
+      });
+
+      document.getElementById('modal-inspect').classList.remove('hidden');
+    }
+
+    function decide(choice) {
+      const lv = LEVELS[currentLevel];
+      document.getElementById('modal-inspect').classList.add('hidden');
+      const correct = choice === lv.correct;
+
+      const rb = document.getElementById('result-box');
+      rb.className = 'bg-slate-800 border-4 rounded-3xl w-full max-w-lg bounce-in';
+
+      if (correct) {
+        score++;
+        rb.classList.add('border-green-400');
+        document.getElementById('result-emoji').textContent = '🎉👧😊';
+        document.getElementById('result-title').textContent = '答對了！太棒了！';
+        document.getElementById('result-title').className = 'font-black text-3xl mb-3 text-green-400';
+        document.getElementById('result-msg').textContent = lv.winMsg;
+        document.getElementById('granddaughter-emoji').textContent = '🥳';
+        document.getElementById('grandma-emoji').textContent = '😊';
+      } else {
+        rb.classList.add('border-red-400');
+        document.getElementById('result-emoji').textContent = '😣👧🤢';
+        document.getElementById('result-title').textContent = '噢不！孫女肚子痛了！';
+        document.getElementById('result-title').className = 'font-black text-3xl mb-3 text-red-400';
+        document.getElementById('result-msg').textContent = lv.loseMsg;
+        document.getElementById('granddaughter-emoji').textContent = '🤢';
+        document.getElementById('grandma-emoji').textContent = '😰';
+        rb.classList.add('shake');
+        setTimeout(() => rb.classList.remove('shake'), 600);
+      }
+
+      document.getElementById('result-science').textContent = lv.scienceFact;
+
+      const isLast = currentLevel >= LEVELS.length - 1;
+      const nextBtn = document.getElementById('next-btn');
+      if (isLast) {
+        nextBtn.textContent = '🏆 查看結果';
+      } else {
+        nextBtn.textContent = `下一關 → 第 ${currentLevel + 2} 關`;
+      }
+
+      document.getElementById('modal-result').classList.remove('hidden');
+      updateStarDisplay();
+    }
+
+    function nextLevel() {
+      document.getElementById('modal-result').classList.add('hidden');
+      if (currentLevel >= LEVELS.length - 1) {
+        showEnd();
+      } else {
+        loadLevel(currentLevel + 1);
+      }
+    }
+
+    function showEnd() {
+      document.getElementById('screen-kitchen').classList.add('hidden');
+      document.getElementById('screen-end').classList.remove('hidden');
+      const fs = document.getElementById('final-stars');
+      fs.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const s = document.createElement('span');
+        s.className = 'star-pop';
+        s.style.animationDelay = (i * 0.15) + 's';
+        s.textContent = i < score ? '⭐' : '☆';
+        fs.appendChild(s);
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      currentLevel = 0;
+      document.getElementById('screen-end').classList.add('hidden');
+      document.getElementById('screen-kitchen').classList.remove('hidden');
+      loadLevel(0);
+    }
+  </script>
+</body>
+
+</html>
